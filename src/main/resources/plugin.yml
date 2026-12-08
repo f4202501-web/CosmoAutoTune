@@ -1,0 +1,16 @@
+name: CosmoAutoTune
+version: 1.0.0
+main: ru.cosmo.autotune.CosmoAutoTunePlugin
+api-version: '1.21'
+author: Cosmo-java-team
+depend: [CosmoRam]
+description: Авто-оптимизатор дистанции прорисовки, ферм и конфигов ядра (требует CosmoRam)
+commands:
+  autotune:
+    description: Применить оптимальные настройки прорисовки, ферм и конфигов ядра
+    permission: cosmoautotune.admin
+    usage: /autotune
+permissions:
+  cosmoautotune.admin:
+    description: Доступ к команде /autotune
+    default: op
