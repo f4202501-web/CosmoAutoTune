@@ -23,7 +23,7 @@ public class CosmoAutoTunePlugin extends JavaPlugin implements TabCompleter {
         }
         currentMode = getConfig().getString("mode", "balanced").toLowerCase();
         applyMode(currentMode);
-        getLogger().info("CosmoAutoTune v1.1.0 (Paper/Folia Ready) запущен в режиме: " + currentMode.toUpperCase());
+        getLogger().info("CosmoAutoTune v1.1.1 (Paper/Folia Ready) started in mode: " + currentMode.toUpperCase());
     }
 
     public boolean applyMode(String mode) {
@@ -73,21 +73,21 @@ public class CosmoAutoTunePlugin extends JavaPlugin implements TabCompleter {
             reloadConfig();
             currentMode = getConfig().getString("mode", "balanced").toLowerCase();
             applyMode(currentMode);
-            sender.sendMessage("§a§l[CosmoAutoTune] §fКонфигурация перезагружена! Активный режим: §e" + currentMode.toUpperCase());
+            sender.sendMessage("§a§l[CosmoAutoTune] §fConfiguration reloaded! Active mode: §e" + currentMode.toUpperCase());
             return true;
         }
 
         if (args.length >= 2 && args[0].equalsIgnoreCase("mode")) {
             if (applyMode(args[1])) {
-                sender.sendMessage("§a§l[CosmoAutoTune] §fРежим оптимизации переключён на: §e" + currentMode.toUpperCase());
+                sender.sendMessage("§a§l[CosmoAutoTune] §fOptimization mode switched to: §e" + currentMode.toUpperCase());
             } else {
-                sender.sendMessage("§cДоступные режимы: §eeco §7(слабые ПК/пик онлайна), §ebalanced §7(стандарт), §eultra §7(мощное железо)");
+                sender.sendMessage("§cAvailable modes: §eeco §7(peak online), §ebalanced §7(default), §eultra §7(high-end)");
             }
             return true;
         }
 
-        sender.sendMessage("§a§l[CosmoAutoTune v1.1.0] §fТекущий режим: §e" + currentMode.toUpperCase());
-        sender.sendMessage("§7Переключить: §f/autotune mode <eco | balanced | ultra>");
+        sender.sendMessage("§a§l[CosmoAutoTune v1.1.1] §fCurrent mode: §e" + currentMode.toUpperCase());
+        sender.sendMessage("§7Switch mode: §f/autotune mode <eco | balanced | ultra>");
         return true;
     }
 
