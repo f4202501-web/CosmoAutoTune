@@ -1,16 +1,16 @@
 name: CosmoAutoTune
-version: 1.0.0
+version: '1.1.0'
 main: ru.cosmo.autotune.CosmoAutoTunePlugin
 api-version: '1.21'
-author: Cosmo-java-team
-depend: [CosmoRam]
-description: Авто-оптимизатор дистанции прорисовки, ферм и конфигов ядра (требует CosmoRam)
+folia-supported: true
+softdepend: [CosmoRam]
+authors: [Fasd]
+description: 3-Mode World & Distance Optimizer for CosmoSuite (Paper/Folia)
 commands:
   autotune:
-    description: Применить оптимальные настройки прорисовки, ферм и конфигов ядра
+    description: Переключение режимов оптимизации мира
+    usage: /autotune [mode <eco|balanced|ultra> | reload]
     permission: cosmoautotune.admin
-    usage: /autotune
 permissions:
   cosmoautotune.admin:
-    description: Доступ к команде /autotune
     default: op
