@@ -1,156 +1,101 @@
 package ru.cosmo.autotune;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.GameRule;
 import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.Plugin;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
-public class CosmoAutoTunePlugin extends JavaPlugin {
+public class CosmoAutoTunePlugin extends JavaPlugin implements TabCompleter {
+
+    private String currentMode;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-
-        Plugin cosmoRam = Bukkit.getPluginManager().getPlugin("CosmoRam");
-        if (cosmoRam == null || !cosmoRam.isEnabled()) {
-            getLogger().severe("ОШИБКА: Для работы CosmoAutoTune требуется плагин CosmoRam!");
-            Bukkit.getPluginManager().disablePlugin(this);
-            return;
+        if (getCommand("autotune") != null) {
+            getCommand("autotune").setTabCompleter(this);
         }
-
-        getLogger().info("CosmoAutoTune v1.0 подключен к CosmoRam и готов к работе!");
-
-        Bukkit.getScheduler().runTaskLater(this, () -> {
-            applyOptimization();
-            if (getConfig().getBoolean("optimize-core-configs", true)) {
-                optimizeCoreFiles();
-            }
-        }, 100L);
+        currentMode = getConfig().getString("mode", "balanced").toLowerCase();
+        applyMode(currentMode);
+        getLogger().info("CosmoAutoTune v1.1.0 (Paper/Folia Ready) запущен в режиме: " + currentMode.toUpperCase());
     }
 
-    public void applyOptimization() {
-        int viewDist = getConfig().getInt("view-distance", 7);
-        int simDist = getConfig().getInt("simulation-distance", 6);
-        int cramming = getConfig().getInt("max-entity-cramming", 24);
+    public boolean applyMode(String mode) {
+        String m = mode.toLowerCase();
+        int viewDist;
+        int simDist;
+        int cramming = getConfig().getInt("modes." + m + ".max-entity-cramming", 24);
 
-        for (World world : Bukkit.getWorlds()) {
-            world.setViewDistance(viewDist);
-            world.setSimulationDistance(simDist);
-            world.setGameRule(GameRule.MAX_ENTITY_CRAMMING, cramming);
-        }
-    }
-
-    public boolean optimizeCoreFiles() {
-        boolean changed = false;
-        File root = Bukkit.getWorldContainer();
-
-        File propsFile = new File(root, "server.properties");
-        if (propsFile.exists()) {
-            try {
-                List<String> lines = Files.readAllLines(propsFile.toPath(), StandardCharsets.UTF_8);
-                List<String> updated = new ArrayList<>();
-                for (String line : lines) {
-                    if (line.startsWith("sync-chunk-writes=true")) {
-                        updated.add("sync-chunk-writes=false");
-                        changed = true;
-                    } else if (line.startsWith("view-distance=")) {
-                        String target = "view-distance=" + getConfig().getInt("view-distance", 7);
-                        updated.add(target);
-                        if (!line.equals(target)) changed = true;
-                    } else if (line.startsWith("simulation-distance=")) {
-                        String target = "simulation-distance=" + getConfig().getInt("simulation-distance", 6);
-                        updated.add(target);
-                        if (!line.equals(target)) changed = true;
-                    } else {
-                        updated.add(line);
-                    }
-                }
-                if (changed) {
-                    Files.write(propsFile.toPath(), updated, StandardCharsets.UTF_8);
-                }
-            } catch (IOException e) {
-                getLogger().warning("Не удалось обновить server.properties: " + e.getMessage());
+        switch (m) {
+            case "eco" -> {
+                viewDist = getConfig().getInt("modes.eco.view-distance", 5);
+                simDist = getConfig().getInt("modes.eco.simulation-distance", 4);
+            }
+            case "balanced" -> {
+                viewDist = getConfig().getInt("modes.balanced.view-distance", 7);
+                simDist = getConfig().getInt("modes.balanced.simulation-distance", 6);
+            }
+            case "ultra" -> {
+                viewDist = getConfig().getInt("modes.ultra.view-distance", 10);
+                simDist = getConfig().getInt("modes.ultra.simulation-distance", 8);
+            }
+            default -> {
+                return false;
             }
         }
 
-        File spigotFile = new File(root, "spigot.yml");
-        if (spigotFile.exists()) {
-            YamlConfiguration spigot = YamlConfiguration.loadConfiguration(spigotFile);
-            double itemMerge = spigot.getDouble("world-settings.default.merge-radius.item", 2.5);
-            if (Double.compare(itemMerge, 3.5) == -1) {
-                spigot.set("world-settings.default.merge-radius.item", 3.5);
-                spigot.set("world-settings.default.merge-radius.exp", 5.0);
-                try {
-                    spigot.save(spigotFile);
-                    changed = true;
-                } catch (IOException e) {
-                    getLogger().warning("Не удалось сохранить spigot.yml: " + e.getMessage());
-                }
+        this.currentMode = m;
+        getConfig().set("mode", this.currentMode);
+        saveConfig();
+
+        Bukkit.getGlobalRegionScheduler().run(this, task -> {
+            for (World world : Bukkit.getWorlds()) {
+                world.setViewDistance(viewDist);
+                world.setSimulationDistance(simDist);
+                world.setGameRule(GameRule.MAX_ENTITY_CRAMMING, cramming);
             }
-        }
-
-        File paperWorldFile = new File(root, "config/paper-world-defaults.yml");
-        if (paperWorldFile.exists()) {
-            YamlConfiguration paper = YamlConfiguration.loadConfiguration(paperWorldFile);
-            int collisions = paper.getInt("collisions.max-entity-collisions", 8);
-            if (Integer.compare(collisions, 4) == 1) {
-                paper.set("collisions.max-entity-collisions", 4);
-                try {
-                    paper.save(paperWorldFile);
-                    changed = true;
-                } catch (IOException e) {
-                    getLogger().warning("Не удалось сохранить paper-world-defaults.yml: " + e.getMessage());
-                }
-            }
-        }
-
-        if (changed) {
-            getLogger().info("Конфиги ядра (server.properties / spigot.yml / paper-world-defaults.yml) оптимизированы!");
-        }
-        return changed;
-    }
-
-    @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!command.getName().equalsIgnoreCase("autotune")) return false;
-        if (!sender.hasPermission("cosmoautotune.admin")) {
-            sender.sendMessage(color("&cУ вас нет прав на эту команду."));
-            return true;
-        }
-
-        reloadConfig();
-        applyOptimization();
-        boolean filesUpdated = false;
-        if (getConfig().getBoolean("optimize-core-configs", true)) {
-            filesUpdated = optimizeCoreFiles();
-        }
-
-        int viewDist = getConfig().getInt("view-distance", 7);
-        int simDist = getConfig().getInt("simulation-distance", 6);
-        int cramming = getConfig().getInt("max-entity-cramming", 24);
-        String prefix = color(getConfig().getString("prefix", "&d&l[CosmoAutoTune] &f"));
-
-        sender.sendMessage(prefix + color("Настройки применены: View &e" + viewDist +
-                "&f, Sim &e" + simDist + "&f, Cramming &e" + cramming + "&f!"));
-        if (filesUpdated) {
-            sender.sendMessage(prefix + color("&aКонфиги ядра обновлены (вступят в силу после рестарта)."));
-        }
+        });
         return true;
     }
 
-    private String color(String text) {
-        return ChatColor.translateAlternateColorCodes('&', text);
+    @Override
+    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        if (!cmd.getName().equalsIgnoreCase("autotune")) return false;
+        if (!sender.hasPermission("cosmoautotune.admin")) return true;
+
+        if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
+            reloadConfig();
+            currentMode = getConfig().getString("mode", "balanced").toLowerCase();
+            applyMode(currentMode);
+            sender.sendMessage("§a§l[CosmoAutoTune] §fКонфигурация перезагружена! Активный режим: §e" + currentMode.toUpperCase());
+            return true;
+        }
+
+        if (args.length >= 2 && args[0].equalsIgnoreCase("mode")) {
+            if (applyMode(args[1])) {
+                sender.sendMessage("§a§l[CosmoAutoTune] §fРежим оптимизации переключён на: §e" + currentMode.toUpperCase());
+            } else {
+                sender.sendMessage("§cДоступные режимы: §eeco §7(слабые ПК/пик онлайна), §ebalanced §7(стандарт), §eultra §7(мощное железо)");
+            }
+            return true;
+        }
+
+        sender.sendMessage("§a§l[CosmoAutoTune v1.1.0] §fТекущий режим: §e" + currentMode.toUpperCase());
+        sender.sendMessage("§7Переключить: §f/autotune mode <eco | balanced | ultra>");
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
+        if (!sender.hasPermission("cosmoautotune.admin")) return Collections.emptyList();
+        if (args.length == 1) return List.of("mode", "reload");
+        if (args.length == 2 && args[0].equalsIgnoreCase("mode")) return List.of("eco", "balanced", "ultra");
+        return Collections.emptyList();
     }
 }
