@@ -1,5 +1,16 @@
-prefix: "&d&l[CosmoAutoTune] &f"
-view-distance: 7
-simulation-distance: 6
-max-entity-cramming: 24
-optimize-core-configs: true
+# Активный режим при запуске сервера: eco, balanced или ultra
+mode: balanced
+
+modes:
+  eco:
+    view-distance: 5
+    simulation-distance: 4
+    max-entity-cramming: 24
+  balanced:
+    view-distance: 7
+    simulation-distance: 6
+    max-entity-cramming: 24
+  ultra:
+    view-distance: 10
+    simulation-distance: 8
+    max-entity-cramming: 24
